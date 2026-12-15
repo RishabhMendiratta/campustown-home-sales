@@ -54,6 +54,12 @@
         <p class="eyebrow">College-town housing, 2023 to 2026</p>
         <h1>What does a home cost near campus, and how fast does it sell?</h1>
         <p class="lede">Ten questions answered from 35,442 home sales in 18 cities and towns around 11 universities, from Champaign-Urbana to Davis. Every number on this page is computed in your browser from the dataset.</p>
+        <dl class="hero-stats">
+          <div><dt>Home sales</dt><dd id="h-n">35,442</dd></div>
+          <div><dt>Cities and towns</dt><dd id="h-c">18</dd></div>
+          <div><dt>Campus areas</dt><dd id="h-u">11</dd></div>
+          <div><dt>Sales dated</dt><dd id="h-y">2023–2026</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -151,6 +157,12 @@
                 <p class="sub">Each circle is a city, placed at the median location of its sales and sized by the number of sales that match your filters. Click one to filter to that city; click it again to clear. Zoom in to separate nearby towns such as Champaign, Urbana and Savoy.</p>
               </div>
               <div id="map" role="region" aria-label="Map of cities. Click a city to filter."></div>
+              <div class="map-legend" aria-hidden="true">
+                <span><i class="lg lg-base"></i>Matches the campus filter</span>
+                <span><i class="lg lg-accent"></i>Selected city</span>
+                <span><i class="lg lg-quiet"></i>Outside the campus filter</span>
+                <span><i class="lg lg-size"></i>Larger circle, more sales</span>
+              </div>
             </div>
 
             <div class="card">
@@ -219,6 +231,11 @@
           <h2>Ten questions</h2>
           <p>Q1 to Q6 always use the full dataset. Q7 to Q10 recompute from the settings in each question. Unless a question says otherwise, only sales from $10,000 to $5,000,000 count.</p>
         </div>
+        <nav class="q-jump" aria-label="Jump to a question">
+          <a href="#q1">Q1 <span>Priciest city</span></a><a href="#q2">Q2 <span>Mean vs median</span></a><a href="#q3">Q3 <span>Rank changes</span></a>
+          <a href="#q4">Q4 <span>2024 to 2025</span></a><a href="#q5">Q5 <span>Days on market</span></a><a href="#q6">Q6 <span>Tax burden</span></a>
+          <a href="#q7">Q7 <span>By bedrooms</span></a><a href="#q8">Q8 <span>By price range</span></a><a href="#q9">Q9 <span>By month</span></a><a href="#q10">Q10 <span>Distance</span></a>
+        </nav>
 
         <article class="q card" id="q1">
           <header class="q-head"><span class="q-num">Q1</span><h3>Which city has the highest median sale price?</h3></header>
@@ -354,7 +371,9 @@
 
   <footer class="footer">
     <div class="wrap">
-      <p>Built by Rishabh Mendiratta with Claude (Opus 5.5). <a href="https://github.com/RishabhMendiratta/campustown-home-sales">Source on GitHub</a>.</p>
+      <p>Built by Rishabh Mendiratta with Claude (Opus 5.5). Data: College-town home sales dataset, version 1.0 (2026). <a href="https://github.com/RishabhMendiratta/campustown-home-sales">Source on GitHub</a>.</p>
+      <a class="to-top" href="#top">Back to top
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
     </div>
   </footer>
 

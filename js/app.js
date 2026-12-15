@@ -908,6 +908,15 @@
       syncControls();
       initMap();
       renderAll();
+      $("h-n").textContent = fmtInt(ALL.length); $("h-c").textContent = CITIES.length; $("h-u").textContent = UNIS.length;
+      $("h-y").textContent = `${YEARS[0]}–${YEARS[YEARS.length - 1]}`;
+      if ("IntersectionObserver" in window) {
+        const links = [...document.querySelectorAll(".nav a")];
+        const io = new IntersectionObserver(es => es.forEach(e => {
+          if (e.isIntersecting) links.forEach(a => a.classList.toggle("is-active", a.getAttribute("href") === "#" + e.target.id));
+        }), { rootMargin: "-45% 0px -50% 0px" });
+        ["explore", "questions", "insights", "methods"].forEach(id => io.observe($(id)));
+      }
       document.body.classList.add("ready");
       $("loading").classList.add("done");
       setTimeout(() => { $("loading").hidden = true; }, 400);
