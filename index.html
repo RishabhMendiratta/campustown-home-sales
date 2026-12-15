@@ -68,7 +68,10 @@
         <div class="explore-grid">
           <aside class="filters card" aria-label="Filters">
             <div class="filters-head">
-              <h3>Filters</h3>
+              <h3>Filters <span class="count-badge" id="f-count" hidden></span></h3>
+              <button type="button" class="btn btn-sm filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-body">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Show filters</span>
+              </button>
               <div class="filter-actions">
                 <button type="button" class="btn btn-ghost btn-sm" id="copy-link">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
@@ -78,6 +81,7 @@
               </div>
             </div>
 
+            <div class="filters-body" id="filters-body">
             <div class="field">
               <label for="f-uni">Campus area</label>
               <select id="f-uni"><option value="">All campus areas</option></select>
@@ -129,9 +133,11 @@
               </div>
             </fieldset>
             <p class="hint">Filters are saved in the page address, so a copied link opens this same view.</p>
+            </div>
           </aside>
 
           <div class="explore-main">
+            <div class="chips" id="chips" aria-label="Active filters"></div>
             <div class="kpis" aria-live="polite">
               <div class="kpi"><span class="kpi-label">Sales</span><span class="kpi-value" id="k-n">–</span></div>
               <div class="kpi"><span class="kpi-label">Median sale price</span><span class="kpi-value" id="k-price">–</span></div>
@@ -142,7 +148,7 @@
             <div class="card map-card">
               <div class="card-head">
                 <h3>Where the sales are</h3>
-                <p class="sub">Each circle is a city, placed at the median location of its sales and sized by the number of sales that match your filters. Click one to filter to that city; click it again to clear.</p>
+                <p class="sub">Each circle is a city, placed at the median location of its sales and sized by the number of sales that match your filters. Click one to filter to that city; click it again to clear. Zoom in to separate nearby towns such as Champaign, Urbana and Savoy.</p>
               </div>
               <div id="map" role="region" aria-label="Map of cities. Click a city to filter."></div>
             </div>
@@ -175,6 +181,17 @@
           <div class="card-head">
             <h3>City results table</h3>
             <p class="sub">Click a column heading to sort. Uses all filters above.</p>
+          </div>
+          <div class="mobile-sort">
+            <label for="m-sort">Sort by</label>
+            <select id="m-sort">
+              <option value="city">City</option><option value="uni">Campus area</option><option value="n">Sales</option>
+              <option value="price">Median price</option><option value="ppsf">Median $/sq ft</option>
+              <option value="dom">Median days on market</option><option value="miles">Median miles to campus</option>
+            </select>
+            <button type="button" class="icon-btn" id="m-dir" aria-label="Sort descending">
+              <svg class="sort-ic big" viewBox="0 0 12 16" aria-hidden="true"><path class="up" d="M6 2 10 7H2z"/><path class="down" d="M6 14 2 9h8z"/></svg>
+            </button>
           </div>
           <div class="table-wrap">
             <table id="city-table" class="data-table">

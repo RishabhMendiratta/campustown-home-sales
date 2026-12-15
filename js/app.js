@@ -94,7 +94,7 @@
     charts[id] = new Chart($(id), cfg);
     return charts[id];
   }
-  const titleOpts = text => ({ display: true, text, align: "start", color: T.ink, font: { size: 14, weight: "600", family: "Inter, system-ui, sans-serif" }, padding: { bottom: 12 } });
+  const titleOpts = text => ({ display: !!text, text, align: "start", color: T.ink, font: { size: 14, weight: "600", family: "Inter, system-ui, sans-serif" }, padding: { bottom: 12 } });
   const axisTitle = text => ({ display: true, text, color: T.muted, font: { size: 12, weight: "500" } });
 
   // Writes a label at the end of each bar (and an optional dot, for lollipops).
@@ -592,8 +592,35 @@
     }
   }
 
+  function activeFilters() {
+    const a = [];
+    if (S.uni) a.push(["uni", short(S.uni) + " area"]);
+    if (S.city) a.push(["city", S.city]);
+    if (S.year) a.push(["year", "Sold in " + S.year]);
+    if (S.beds) a.push(["beds", (S.beds === "7+" ? "7+" : S.beds) + (S.beds === "1" ? " bedroom" : " bedrooms")]);
+    if (S.pmin !== "" || S.pmax !== "") a.push(["price", `${S.pmin !== "" ? fmtUSDk(+S.pmin) : "$10K"} to ${S.pmax !== "" ? fmtUSDk(+S.pmax) : "$5M"}`]);
+    if (S.smin > 0 || S.smax < SQ_MAX) a.push(["sqft", `${fmtInt(S.smin)} to ${S.smax < SQ_MAX ? fmtInt(S.smax) : "any"} sq ft`]);
+    if (S.fv !== "any") a.push(["feat", `${{ has_garage: "Garage", has_basement: "Basement", has_fireplace: "Fireplace" }[S.feat]}: ${{ "1": "Yes", "0": "No", u: "Unknown" }[S.fv]}`]);
+    return a;
+  }
+  function clearFilter(k) {
+    if (k === "price") { S.pmin = ""; S.pmax = ""; }
+    else if (k === "sqft") { S.smin = 0; S.smax = SQ_MAX; }
+    else if (k === "feat") { S.fv = "any"; }
+    else S[k] = DEF[k];
+    syncControls(); renderExplore(); writeURL();
+  }
+  function renderChips() {
+    const a = activeFilters();
+    $("f-count").hidden = !a.length; $("f-count").textContent = a.length;
+    $("chips").innerHTML = a.length
+      ? a.map(([k, t]) => `<button type="button" class="chip" data-k="${k}" aria-label="Remove filter: ${esc(t)}">${esc(t)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>`).join("") + `<button type="button" class="chip chip-clear" data-k="all">Clear all</button>`
+      : `<span class="chips-none">No filters on: showing all ${fmtInt(VALID.length)} sales from $10,000 to $5,000,000.</span>`;
+  }
+
   let tableData = [];
   function renderExplore() {
+    renderChips();
     const rs = filtered(), rsNo = filtered({ skipPlace: true });
     const s = summarize(rs);
     $("k-n").textContent = fmtInt(s.n);
@@ -616,7 +643,7 @@
       hbar("ex-chart", {
         labels: d.map(x => x.city), values: d.map(x => x.price),
         colors: d.map(x => x.city === S.city ? T.accent : T.base),
-        title: "Median sale price by city", xTitle: "Median sale price", fmt: fmtUSD,
+        title: "", xTitle: "Median sale price", fmt: fmtUSD,
         tip: { label: i => [`Median: ${fmtUSD(d[i].price)}`, `Sales: ${fmtInt(d[i].n)}`, `Median days on market: ${d[i].dom == null ? "–" : fmt1(d[i].dom)}`] }
       });
     }
@@ -632,6 +659,9 @@
       const c = typeof x === "string" ? x.localeCompare(y) : x - y;
       return asc ? c : -c;
     });
+    $("m-sort").value = k;
+    $("m-dir").setAttribute("aria-label", asc ? "Sorted ascending. Switch to descending" : "Sorted descending. Switch to ascending");
+    $("m-dir").dataset.dir = asc ? "asc" : "desc";
     document.querySelectorAll("#city-table th").forEach(th => {
       const on = th.dataset.k === k;
       th.setAttribute("aria-sort", on ? (asc ? "ascending" : "descending") : "none");
@@ -802,6 +832,19 @@
       else { S.sk = k; S.sd = th.dataset.t === "s" ? "asc" : "desc"; }
       renderTable(); writeURL();
     }));
+
+    $("m-sort").addEventListener("change", e => { S.sk = e.target.value; S.sd = ["city", "uni"].includes(S.sk) ? "asc" : "desc"; renderTable(); writeURL(); });
+    $("m-dir").addEventListener("click", () => { S.sd = S.sd === "asc" ? "desc" : "asc"; renderTable(); writeURL(); });
+    $("chips").addEventListener("click", e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      if (b.dataset.k === "all") $("reset-filters").click(); else clearFilter(b.dataset.k);
+    });
+    $("filters-toggle").addEventListener("click", () => {
+      const f = document.querySelector(".filters"), open = !f.classList.contains("open");
+      f.classList.toggle("open", open);
+      $("filters-toggle").setAttribute("aria-expanded", String(open));
+      $("filters-toggle").querySelector("span").textContent = open ? "Hide filters" : "Show filters";
+    });
 
     const numIn = (id, key, fn) => $(id).addEventListener("input", debounce(() => {
       const v = $(id).value; if (v === "" || isNaN(+v)) return; S[key] = +v; fn(); writeURL();
