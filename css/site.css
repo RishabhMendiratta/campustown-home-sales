@@ -197,6 +197,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 #map { height: 380px; border-radius: 10px; border: 1px solid var(--line); z-index: 0; background: var(--bg-alt); }
 .leaflet-container { font-family: var(--font-body); }
+#map .leaflet-tile-pane { filter: grayscale(.85) contrast(.95) brightness(1.03); }
+[data-theme="dark"] #map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.85) contrast(.9); }
 .leaflet-interactive:focus { outline: none; }
 .map-tip { background: var(--tip-bg); color: var(--tip-ink); border: 0; border-radius: 8px; padding: .45rem .65rem; font-size: .82rem; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .map-tip::before { border-top-color: var(--tip-bg) !important; }

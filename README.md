@@ -41,7 +41,7 @@ The site also has two short essays: one on a data-quality problem (impossible pr
 
 ## How it was built
 
-Plain HTML, CSS and JavaScript, published with GitHub Pages. Libraries: Chart.js (charts), Leaflet with CARTO and OpenStreetMap tiles (map), noUiSlider (range slider) and Papa Parse (CSV). Fonts: Fraunces and Inter from Google Fonts.
+Plain HTML, CSS and JavaScript, published with GitHub Pages. Libraries: Chart.js (charts), Leaflet with OpenStreetMap tiles (map), noUiSlider (range slider) and Papa Parse (CSV). Fonts: Fraunces and Inter from Google Fonts.
 
 I built it with an AI coding agent, **Claude (claude.ai) using Claude Opus 5.5**. I directed the agent and checked its work. Every graded answer was recomputed separately in pandas and compared with the page. The commit history shows the first working version followed by three design rounds. See `AGENT_LOG.md` for details.
 
