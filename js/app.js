@@ -112,7 +112,8 @@
         meta.data.forEach((el, i) => {
           const v = ds.data[i];
           if (v == null) return;
-          const txt = opts.format(v, i, di);
+          const narrow = chart.width < 520 && opts.formatNarrow;
+          const txt = narrow ? opts.formatNarrow(v, i, di) : opts.format(v, i, di);
           if (!txt) return;
           const neg = v < 0;
           if (opts.dot) {
@@ -122,8 +123,16 @@
           ctx.fillStyle = opts.color ? opts.color(i, di) : T.ink;
           const pad = (opts.dot || 0) + 6;
           if (horiz) {
-            ctx.textBaseline = "middle"; ctx.textAlign = neg ? "right" : "left";
-            ctx.fillText(txt, el.x + (neg ? -pad : pad), el.y);
+            ctx.textBaseline = "middle";
+            const w = ctx.measureText(txt).width;
+            const outside = neg ? el.x - pad - w >= chart.chartArea.left - 2 : el.x + pad + w <= chart.width - 2;
+            if (outside || opts.dot) {
+              ctx.textAlign = neg ? "right" : "left";
+              ctx.fillText(txt, el.x + (neg ? -pad : pad), el.y);
+            } else {
+              ctx.fillStyle = T.card; ctx.textAlign = neg ? "left" : "right";
+              ctx.fillText(txt, el.x + (neg ? 6 : -6), el.y);
+            }
           } else {
             ctx.textBaseline = "bottom"; ctx.textAlign = "center";
             ctx.fillText(txt, el.x, el.y - 4);
@@ -138,7 +147,7 @@
   function boxOf(canvasId) { return $(canvasId).parentElement; }
   function sizeFor(canvasId, n, per = 28, extra = 96) { boxOf(canvasId).style.height = Math.max(240, n * per + extra) + "px"; }
 
-  function hbar(canvasId, { labels, values, colors, title, xTitle, fmt, tip, xFmt = fmtUSDk, dot = 0, thickness, min, max, grace = "18%" }) {
+  function hbar(canvasId, { labels, values, colors, title, xTitle, fmt, fmtNarrow, tip, xFmt = fmtUSDk, dot = 0, thickness, min, max, grace = "18%" }) {
     sizeFor(canvasId, labels.length);
     return drawChart(canvasId, {
       type: "bar",
@@ -149,7 +158,7 @@
         plugins: {
           legend: { display: false }, title: titleOpts(title),
           tooltip: { callbacks: { title: c => tip && tip.title ? tip.title(c[0].dataIndex) : c[0].label, label: c => tip ? tip.label(c.dataIndex) : fmt(c.raw) } },
-          valueLabels: { format: v => fmt(v), dot }
+          valueLabels: { format: v => fmt(v), formatNarrow: fmtNarrow || (xFmt === fmtUSDk ? v => fmtUSDk(v) : null), dot }
         },
         scales: {
           x: { beginAtZero: true, min, max, grace, title: axisTitle(xTitle), ticks: { callback: v => xFmt(v), maxTicksLimit: 6 }, grid: { color: T.grid } },
@@ -277,9 +286,9 @@
 
     // Q3
     const movers = Q.q3.filter(d => d.move !== 0).sort((a, b) => b.move - a.move);
-    const moveTxt = movers.map(d => `${hl(d.city)} ${d.move > 0 ? "rises" : "falls"} ${Math.abs(d.move)} ${Math.abs(d.move) === 1 ? "place" : "places"}, from ${ordinal(d.rAll)} to ${ordinal(d.rVal)}`);
+    const moveTxt = movers.map(d => `${d.move > 0 ? hl2(d.city) : hl(d.city)} ${d.move > 0 ? "rises" : "falls"} ${Math.abs(d.move)} ${Math.abs(d.move) === 1 ? "place" : "places"}, from ${ordinal(d.rAll)} to ${ordinal(d.rVal)}`);
     $("a3").innerHTML = movers.length
-      ? `${movers.length} cities change rank. ${listJoin(moveTxt)}. The other ${Q.q3.length - movers.length} cities keep the same rank. ${movers.filter(d => d.move < 0).map(d => esc(d.city)).join(", ")} falls because its mean drops from ${fmtUSD(movers.find(d => d.move < 0).all)} to ${fmtUSD(movers.find(d => d.move < 0).val)} once the sales over $5,000,000 are removed, which lets the cities just below it pass.`
+      ? `${movers.length} cities change rank: ${moveTxt.slice(0, -1).join("; ")}${moveTxt.length > 1 ? "; and " : ""}${moveTxt[moveTxt.length - 1]}. Rising cities are shown in green and the city that falls in orange. The other ${Q.q3.length - movers.length} cities keep the same rank. ${movers.filter(d => d.move < 0).map(d => esc(d.city)).join(", ")} falls because its mean drops from ${fmtUSD(movers.find(d => d.move < 0).all)} to ${fmtUSD(movers.find(d => d.move < 0).val)} once the sales over $5,000,000 are removed, which lets the cities just below it pass.`
       : "No city changes rank.";
     const n3 = Q.q3.length;
     sizeFor("c3", n3, 30, 80);
@@ -361,7 +370,7 @@
     hbar("c6", {
       labels: Q.q6.map(d => short(d.uni)), values: Q.q6.map(d => d.pct),
       colors: Q.q6.map(d => near(d.pct, hi6.value) ? T.accent : near(d.pct, lo6.value) ? T.accent2 : T.quiet),
-      title: "Total annual property tax as a percent of total sale price", xTitle: "Tax ÷ sale price", fmt: v => fmtPct(v, 2), xFmt: v => fmtPct(v, 1),
+      title: "Total annual property tax as a percent of total sale price", xTitle: "Total tax ÷ total sale price", fmt: v => fmtPct(v, 2), xFmt: v => fmtPct(v, 1),
       tip: { title: i => Q.q6[i].uni, label: i => [`Tax burden: ${fmtPct(Q.q6[i].pct, 2)}`, `Total tax: ${fmtUSD(Q.q6[i].tax)}`, `Total sale price: ${fmtUSD(Q.q6[i].price)}`, `Sales used: ${fmtInt(Q.q6[i].n)}`] }
     });
   }
@@ -394,6 +403,7 @@
       tip: { title: i => data[i].city, label: i => [`Median: ${fmtUSD(data[i].med)}`, `Sales: ${fmtInt(data[i].n)}`] }
     });
     charts.c7.options.plugins.valueLabels.format = (v, i) => `${fmtUSD(v)}  ·  ${fmtInt(data[i].n)} sales`;
+    charts.c7.options.plugins.valueLabels.formatNarrow = (v, i) => `${fmtUSDk(v)} · ${fmtInt(data[i].n)}`;
     charts.c7.update("none");
   }
 
@@ -415,14 +425,16 @@
     const fast = argExtreme(data, d => d.med, false);
     const none = CITIES.filter(c => !g.has(c));
     $("a8").innerHTML = `For sales from <strong>${fmtUSD(lo)}</strong> to <strong>${fmtUSD(hi)}</strong>, ${listJoin(fast.items.map(d => hl(d.city)))} ${fast.items.length > 1 ? "tie for" : "has"} the shortest median time on market: <strong>${days(fast.value)}</strong> (${listJoin(fast.items.map(d => fmtInt(d.n) + " sales"))}). ` +
-      `Uses ${fmtInt(rows.length)} sales with both a list and a contract date.` + (none.length ? ` No sales in range: ${esc(listJoin(none))}.` : "") + scopeNote;
+      `Uses ${fmtInt(rows.length)} sales with both a list and a contract date.` + (none.length ? ` No sales in range: ${esc(listJoin(none))}.` : "") + scopeNote +
+      (data.some(d => d.n < 5) ? ` <span class="note">Cities with fewer than 5 sales are marked with an asterisk, as their medians are less reliable.</span>` : "");
     hbar("c8", {
-      labels: data.map(d => d.city), values: data.map(d => d.med),
+      labels: data.map(d => d.city + (d.n < 5 ? " *" : "")), values: data.map(d => d.med),
       colors: data.map(d => near(d.med, fast.value) ? T.accent : T.quiet),
       title: `Median days on market by city, ${fmtUSD(lo)} to ${fmtUSD(hi)}`, xTitle: "Median days from listing to contract", fmt: v => fmt1(v), xFmt: v => v, grace: "45%",
       tip: { title: i => data[i].city, label: i => [`Median: ${days(data[i].med)}`, `Sales used: ${fmtInt(data[i].n)}`] }
     });
     charts.c8.options.plugins.valueLabels.format = (v, i) => `${fmt1(v)} days  ·  ${fmtInt(data[i].n)} sales`;
+    charts.c8.options.plugins.valueLabels.formatNarrow = (v, i) => `${fmt1(v)} d · ${fmtInt(data[i].n)}`;
     charts.c8.update("none");
   }
 
